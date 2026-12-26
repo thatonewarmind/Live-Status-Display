@@ -1,0 +1,48 @@
+# PC-to-LCD Live Status Monitor
+
+A real-time system telemetry display that streams live CPU and RAM usage from a Windows PC to an **Arduino UNO R4 WiFi** driving a **16×2 HD44780 LCD** over USB/UART using a custom binary packet protocol.
+
+## Architecture
+`Python (psutil + pyserial)` → `USB/UART (115200 baud)` → `UNO R4 State-Machine Parser` → `16×2 LCD (4-bit mode)`
+
+### Custom Binary Packet Protocol
+Every telemetry frame is 6 bytes, validated with an XOR checksum before updating the display:
+
+| Byte | Field | Value / Description |
+| :--- | :--- | :--- |
+| `0` | `START` | `0xAA` sync byte |
+| `1` | `TYPE` | `0x01` (System Stats) |
+| `2` | `LEN` | `0x02` (Payload length in bytes) |
+| `3` | `CPU` | CPU usage (`0–100`) |
+| `4` | `RAM` | RAM usage (`0–100`) |
+| `5` | `CHECKSUM` | `TYPE ^ LEN ^ CPU ^ RAM` |
+
+## Hardware & Wiring
+* **Board:** Arduino UNO R4 WiFi
+* **Display:** 16×2 LCD (4-bit mode)
+* **Components:** 10 kΩ potentiometer (contrast), 220 Ω resistor (backlight)
+
+| LCD Pin | Name | Connection |
+| :--- | :--- | :--- |
+| 1 | `VSS` | `GND` |
+| 2 | `VDD` | `5V` |
+| 3 | `VO` | 10 kΩ potentiometer wiper |
+| 4 | `RS` | Digital Pin `12` |
+| 5 | `RW` | `GND` |
+| 6 | `E` | Digital Pin `11` |
+| 11–14 | `D4`–`D7` | Digital Pins `5`, `4`, `3`, `2` |
+| 15 | `A` | `5V` via 220 Ω resistor |
+| 16 | `K` | `GND` |
+
+## Quick Start
+
+### 1. Flash the Firmware
+Open the project in VS Code with **PlatformIO** and upload `src/main.cpp` to the UNO R4 WiFi. The LCD will display `Waiting for PC..`.
+
+### 2. Run the Host Script
+Install dependencies and start streaming (update `PORT` in `host/monitor.py` to match your board's COM port):
+
+```powershell
+py -m pip install -r host/requirements.txt
+py host/monitor.py
+```
